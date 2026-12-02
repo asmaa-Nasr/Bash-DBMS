@@ -17,6 +17,7 @@ CURRENT_DB=""
 
 source "$SCRIPT_DIR/lib/validation.sh"
 source "$SCRIPT_DIR/operations/database.sh"
+source "$SCRIPT_DIR/operations/table.sh"
 source "$SCRIPT_DIR/menus/menu.sh"
 
 
