@@ -18,16 +18,13 @@ fi
 return 0
 }
 validate_datatype(){
-local data_type=$1
+local data_type=${1,,}
 case "$data_type" in
-int)
-	return 0
-	;;
-string)
+int|string)
 	return 0
 	;;
 *)
-	echo "Invalid data type: $data_type" >&2
+	echo "Invalid data type: $1" >&2
 	return 1
 	;;
 esac
@@ -83,12 +80,13 @@ then
 fi	
 return 0
 }
-
-
-
-
-
-
-
-
-
+validate_yes_no(){
+case "$1" in
+y|Y|n|N)
+	return 0
+	;;
+*)
+	return 1
+	;;
+esac
+}
