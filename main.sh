@@ -15,8 +15,12 @@ CURRENT_DB=""
 # Load Files
 
 source "$SCRIPT_DIR/lib/validation.sh"
+source "$SCRIPT_DIR/lib/storage.sh"
+
 source "$SCRIPT_DIR/operations/database.sh"
 source "$SCRIPT_DIR/operations/table.sh"
+source "$SCRIPT_DIR/operations/records.sh"
+
 source "$SCRIPT_DIR/menus/menu.sh"
 
 
