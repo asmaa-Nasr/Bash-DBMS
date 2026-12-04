@@ -68,7 +68,7 @@ create_table() {
             duplicate=0
 
             for existing_column in "${column_names[@]}"; do
-                if [ "$existing_column" = "$column_name" ]; then
+                if [[ "${existing_column,,}" == "${column_name,,}" ]]; then
                     duplicate=1
                     break
                 fi
@@ -86,7 +86,7 @@ create_table() {
         while true; do
             read -r -p "Enter data type (INT/STRING): " data_type
 
-            data_type="${data_type^^}"
+            data_type="${data_type,,}"
 
             if validate_datatype "$data_type"; then
                 break
@@ -99,7 +99,15 @@ create_table() {
         constraint="NONE"
 
         if [ "$pk_count" -eq 0 ]; then
-            read -r -p "Make '$column_name' a PRIMARY KEY? (y/n): " choice
+            while true; do
+                read -r -p "Make '$column_name' a PRIMARY KEY? (y/n): " choice
+
+                if validate_yes_no "$choice"; then
+                    break
+                fi
+
+                echo "Error: Please enter y or n."
+            done
 
             case "$choice" in
                 y|Y)
@@ -112,9 +120,25 @@ create_table() {
         # Additional Constraints
         if [ "$constraint" != "PRIMARY_KEY" ]; then
 
-            read -r -p "Apply NOT NULL to '$column_name'? (y/n): " not_null
+            while true; do
+                read -r -p "Apply NOT NULL to '$column_name'? (y/n): " not_null
 
-            read -r -p "Apply UNIQUE to '$column_name'? (y/n): " unique
+                if validate_yes_no "$not_null"; then
+                    break
+                fi
+
+                echo "Error: Please enter y or n."
+            done
+
+            while true; do
+                read -r -p "Apply UNIQUE to '$column_name'? (y/n): " unique
+
+                if validate_yes_no "$unique"; then
+                    break
+                fi
+
+                echo "Error: Please enter y or n."
+            done
 
             constraint=""
 
@@ -153,7 +177,7 @@ create_table() {
     fi
 
     # Create Table Directory
-    table_path="$DB_ROOT/$CURRENT_DB/$table_name"
+    table_path=$(get_table_dir "$CURRENT_DB" "$table_name")
 
     if ! mkdir "$table_path"; then
         echo "Error: Failed to create table directory."
@@ -170,8 +194,10 @@ create_table() {
     # Save Schema
     for ((i = 0; i < columns_count; i++)); do
 
-        if ! echo "${column_names[i]}|${column_types[i]}|${column_constraints[i]}" \
-            >> "$table_path/schema"; then
+        if ! printf '%s|%s|%s\n' \
+            "${column_names[i]}" \
+            "${column_types[i]}" \
+            "${column_constraints[i]}" >> "$table_path/schema"; then
 
             echo "Error: Failed to save schema."
             rm -r -- "$table_path"
@@ -223,6 +249,7 @@ list_tables() {
 }
 
 
+
 # Drop Table
 drop_table() {
     echo " Drop Table "
@@ -247,24 +274,41 @@ drop_table() {
         return 1
     fi
 
-    table_path="$DB_ROOT/$CURRENT_DB/$table_name"
+    table_path=$(get_table_dir "$CURRENT_DB" "$table_name")
 
-    read -r -p "Are you sure you want to delete table '$table_name'? (y/n): " confirm
+    # Confirmation
+    while true; do
+        read -r -p "Are you sure you want to delete table '$table_name'? (y/n): " confirm
 
-    if [ "$confirm" = "y" ] || [ "$confirm" = "Y" ]; then
-        if rm -r -- "$table_path"; then
-            echo "Table '$table_name' deleted successfully."
-            return 0
-        else
-            echo "Error: Failed to delete table."
-            return 2
+        if validate_yes_no "$confirm"; then
+            break
         fi
-    else
-        echo "Deletion cancelled."
-        return 0
-    fi
-}
 
+        echo "Error: Please enter y or n."
+    done
+
+    case "$confirm" in
+        y|Y)
+            if rm -r -- "$table_path"; then
+                echo "Table '$table_name' deleted successfully."
+
+                if [ "$CURRENT_TABLE" = "$table_name" ]; then
+                    CURRENT_TABLE=""
+                fi
+
+                return 0
+            else
+                echo "Error: Failed to delete table."
+                return 2
+            fi
+            ;;
+
+        n|N)
+            echo "Deletion cancelled."
+            return 0
+            ;;
+    esac
+}
 
 
 
