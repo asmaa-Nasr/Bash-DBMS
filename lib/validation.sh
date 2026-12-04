@@ -90,3 +90,24 @@ y|Y|n|N)
 	;;
 esac
 }
+validate_value(){
+local value=$1
+local data_type=${2^^}
+
+if [[ -z "$value" ]]
+then
+    return 0
+fi
+case "$data_type" in
+INT)
+	[[ "$value" =~ ^-?[0-9]+$ ]]
+        ;;
+STRING)
+        return 0
+        ;;
+*)
+        echo "Invalid data type: $data_type" >&2
+        return 1
+        ;;
+esac
+}
