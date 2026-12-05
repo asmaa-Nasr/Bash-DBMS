@@ -18,12 +18,15 @@ local table_path=$1
 local new_data=$2
 
 if [[ -n "$new_data" ]]
-    then
-        printf '%s\n' "$new_data" > "$table_path/data.tmp"
-    else
-        : > "$table_path/data.tmp"
+then
+    printf '%s\n' "$new_data" > "$table_path/data.tmp" || return 1
+else
+    : > "$table_path/data.tmp" || return 1
 fi
-mv "$table_path/data.tmp" "$table_path/data"
+
+mv "$table_path/data.tmp" "$table_path/data" || return 1
+
+return 0
 }
 get_column_count(){
 local table_path=$1
