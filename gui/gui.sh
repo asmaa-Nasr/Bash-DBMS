@@ -664,9 +664,6 @@ gui_table_menu() {
     done
 }
 
-<<<<<<< Updated upstream
-=======
-
 gui_insert_record() {
 
     local table_path
@@ -861,8 +858,6 @@ gui_select_records() {
 
     return "$status"
 }
->>>>>>> Stashed changes
-
 
 # GUI Entry Point
 gui_main() {
