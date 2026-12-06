@@ -649,6 +649,7 @@ gui_table_menu() {
             return
         fi
 
+        
         case "$choice" in
 
             "Insert Record")
@@ -678,9 +679,142 @@ gui_table_menu() {
 
         esac
 
+
     done
 }
 
+gui_insert_record() {
+
+    local table_path
+    table_path=$(get_table_dir "$CURRENT_DB" "$CURRENT_TABLE")
+
+    local column_count
+    column_count=$(get_column_count "$table_path")
+
+    local column_number=1
+    local column_name
+    local value
+    local -a values=()
+
+    while [[ $column_number -le $column_count ]]
+    do
+        column_name=$(get_column_name "$table_path" "$column_number")
+
+        if ! gui_get_input "Enter value for $column_name:"
+        then
+            return 0
+        fi
+
+        values+=("$GUI_INPUT")
+
+        column_number=$((column_number + 1))
+    done
+
+    gui_run_operation insert_record "${values[@]}"
+}
+
+gui_delete_record() {
+
+    local pk_value
+    local confirmation
+
+    if ! gui_get_input "Enter the Primary Key value to delete:"
+    then
+        return 0
+    fi
+
+    pk_value=$GUI_INPUT
+
+    if ! gui_confirm "Are you sure you want to delete the record with Primary Key: $pk_value?"
+    then
+        return 0
+    fi
+
+    confirmation="y"
+
+    gui_run_operation delete_record "$pk_value" "$confirmation"
+}
+
+gui_update_record() {
+
+    local table_path
+    table_path=$(get_table_dir "$CURRENT_DB" "$CURRENT_TABLE")
+
+    local pk_name
+    pk_name=$(get_pk_name "$table_path")
+
+    local pk_value
+    local column_name
+    local new_value
+    local confirmation
+
+    if ! gui_get_input "Enter $pk_name of the record to update:"
+    then
+        return 0
+    fi
+
+    pk_value=$GUI_INPUT
+
+    local -a columns=()
+    local column_count
+    local column_number=1
+    local column
+
+    column_count=$(get_column_count "$table_path")
+
+    while [[ $column_number -le $column_count ]]
+    do
+        column=$(get_column_name "$table_path" "$column_number")
+        columns+=("$column")
+        column_number=$((column_number + 1))
+    done
+
+    column_name=$(zenity --list \
+        --title="Update Record" \
+        --text="Choose the column to update:" \
+        --column="Column Name" \
+        "${columns[@]}" \
+        --width="$GUI_WIDTH" \
+        --height="$GUI_HEIGHT") || return 0
+
+    if ! gui_get_input "Enter the new value for $column_name:"
+    then
+        return 0
+    fi
+
+    new_value=$GUI_INPUT
+
+    if ! gui_confirm "Are you sure you want to update $column_name for record $pk_value?"
+    then
+        return 0
+    fi
+
+    confirmation="y"
+
+    gui_run_operation update_record \
+        "$pk_value" "$column_name" "$new_value" "$confirmation"
+}
+
+gui_select_records() {
+
+    local output_file
+    local status
+
+    output_file=$(mktemp) || return 1
+
+    select_records > "$output_file" 2>&1
+    status=$?
+
+    if [[ "$status" -eq 0 ]]; then
+        gui_show_output "$output_file" "Bash DBMS - Records"
+    else
+        gui_error "$(cat "$output_file")"
+    fi
+
+    rm -f "$output_file"
+
+    return "$status"
+}
 
 # ==========================================
 # Insert Record
