@@ -1,19 +1,12 @@
-
 #!/bin/bash
 
-# ==========================================
 # GUI Configuration
-# ==========================================
-
 GUI_WIDTH=600
 GUI_HEIGHT=400
 GUI_INPUT=""
 
 
-# ==========================================
 # GUI Helper Functions
-# ==========================================
-
 gui_info() {
 
     zenity --info \
@@ -68,10 +61,8 @@ gui_show_output() {
 }
 
 
-# ==========================================
-# Show Created Table
-# ==========================================
 
+# Show Created Table
 gui_show_created_table() {
 
     local table_name=$1
@@ -110,11 +101,8 @@ gui_show_created_table() {
         --height=350
 }
 
-# ==========================================
+
 # Run Operation With Inputs
-# ==========================================
-
-
 gui_run_operation() {
 
     local operation=$1
@@ -157,10 +145,7 @@ gui_run_operation() {
 }
 
 
-
-# ==========================================
 # Run Operation Without Inputs
-# ==========================================
 
 gui_run_simple() {
 
@@ -199,10 +184,7 @@ gui_run_simple() {
 }
 
 
-# ==========================================
 # Main Menu
-# ==========================================
-
 gui_main_menu() {
 
     local choice
@@ -334,11 +316,7 @@ gui_main_menu() {
     done
 }
 
-
-# ==========================================
 # Database Menu
-# ==========================================
-
 gui_database_menu() {
 
     local choice
@@ -463,10 +441,8 @@ gui_database_menu() {
 }
 
 
-# ==========================================
-# Create Table Through GUI
-# ==========================================
 
+# Create Table Through GUI
 gui_create_table() {
 
     local table_name
@@ -644,10 +620,7 @@ gui_create_table() {
 }
 
 
-# ==========================================
 # Table Menu
-# ==========================================
-
 gui_table_menu() {
 
     local choice
@@ -691,11 +664,207 @@ gui_table_menu() {
     done
 }
 
+<<<<<<< Updated upstream
+=======
 
-# ==========================================
+gui_insert_record() {
+
+    local table_path
+    table_path=$(get_table_dir "$CURRENT_DB" "$CURRENT_TABLE")
+
+    local column_count
+    column_count=$(get_column_count "$table_path")
+
+    local column_number=1
+    local column_name
+    local column_type
+    local constraints
+    local value
+    local existing_record
+    local existing_value
+    local duplicate
+
+    local -a values=()
+
+    while [[ $column_number -le $column_count ]]
+    do
+        column_name=$(get_column_name "$table_path" "$column_number")
+        column_type=$(get_column_type "$table_path" "$column_number")
+        constraints=$(get_column_constraints "$table_path" "$column_number")
+
+        while true
+        do
+            if ! gui_get_input "Enter value for $column_name:"
+            then
+                return 0
+            fi
+
+            value="$GUI_INPUT"
+
+            # Check pipe delimiter
+            if [[ "$value" == *"|"* ]]
+            then
+                gui_error "Values cannot contain |"
+                continue
+            fi
+
+            # Check NOT NULL and PRIMARY KEY
+            if [[ -z "$value" && ( "$constraints" == *"NOT_NULL"* || "$constraints" == *"PRIMARY_KEY"* ) ]]
+            then
+                gui_error "$column_name cannot be empty."
+                continue
+            fi
+
+            # Check data type
+            if ! validate_value "$value" "$column_type"
+            then
+                gui_error "Invalid value for $column_name. Expected $column_type."
+                continue
+            fi
+
+            # Check UNIQUE and PRIMARY KEY
+            duplicate=0
+
+            if [[ "$constraints" == *"UNIQUE"* || "$constraints" == *"PRIMARY_KEY"* ]]
+            then
+                if [[ -n "$value" && -f "$table_path/data" ]]
+                then
+                    while IFS= read -r existing_record
+                    do
+                        existing_value=$(echo "$existing_record" | cut -d'|' -f"$column_number")
+
+                        if [[ "$value" == "$existing_value" ]]
+                        then
+                            duplicate=1
+                            break
+                        fi
+                    done < "$table_path/data"
+                fi
+            fi
+
+            if [[ "$duplicate" -eq 1 ]]
+            then
+                gui_error "$column_name must be unique. Value already exists."
+                continue
+            fi
+
+            break
+        done
+
+        values+=("$value")
+        column_number=$((column_number + 1))
+    done
+
+    gui_run_operation insert_record "${values[@]}"
+}
+
+
+gui_delete_record() {
+
+    local pk_value
+    local confirmation
+
+    if ! gui_get_input "Enter the Primary Key value to delete:"
+    then
+        return 0
+    fi
+
+    pk_value=$GUI_INPUT
+
+    if ! gui_confirm "Are you sure you want to delete the record with Primary Key: $pk_value?"
+    then
+        return 0
+    fi
+
+    confirmation="y"
+
+    gui_run_operation delete_record "$pk_value" "$confirmation"
+}
+
+gui_update_record() {
+
+    local table_path
+    table_path=$(get_table_dir "$CURRENT_DB" "$CURRENT_TABLE")
+
+    local pk_name
+    pk_name=$(get_pk_name "$table_path")
+
+    local pk_value
+    local column_name
+    local new_value
+    local confirmation
+
+    if ! gui_get_input "Enter $pk_name of the record to update:"
+    then
+        return 0
+    fi
+
+    pk_value=$GUI_INPUT
+
+    local -a columns=()
+    local column_count
+    local column_number=1
+    local column
+
+    column_count=$(get_column_count "$table_path")
+
+    while [[ $column_number -le $column_count ]]
+    do
+        column=$(get_column_name "$table_path" "$column_number")
+        columns+=("$column")
+        column_number=$((column_number + 1))
+    done
+
+    column_name=$(zenity --list \
+        --title="Update Record" \
+        --text="Choose the column to update:" \
+        --column="Column Name" \
+        "${columns[@]}" \
+        --width="$GUI_WIDTH" \
+        --height="$GUI_HEIGHT") || return 0
+
+    if ! gui_get_input "Enter the new value for $column_name:"
+    then
+        return 0
+    fi
+
+    new_value=$GUI_INPUT
+
+    if ! gui_confirm "Are you sure you want to update $column_name for record $pk_value?"
+    then
+        return 0
+    fi
+
+    confirmation="y"
+
+    gui_run_operation update_record \
+        "$pk_value" "$column_name" "$new_value" "$confirmation"
+}
+
+gui_select_records() {
+
+    local output_file
+    local status
+
+    output_file=$(mktemp) || return 1
+
+    select_records > "$output_file" 2>&1
+    status=$?
+
+    if [[ "$status" -eq 0 ]]; then
+        gui_show_output "$output_file" "Bash DBMS - Records"
+    else
+        gui_error "$(cat "$output_file")"
+    fi
+
+    rm -f "$output_file"
+
+    return "$status"
+}
+>>>>>>> Stashed changes
+
+
 # GUI Entry Point
-# ==========================================
-
 gui_main() {
 
     if ! command -v zenity >/dev/null 2>&1; then

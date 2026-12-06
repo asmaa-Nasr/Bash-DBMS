@@ -1,10 +1,6 @@
-
 #!/bin/bash
 
-# ==========================================
 # Global Variables
-# ==========================================
-
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly SCRIPT_DIR
 
@@ -18,45 +14,32 @@ CURRENT_TABLE=""
 mkdir -p "$DB_ROOT"
 
 
-# ==========================================
 # Load Libraries
-# ==========================================
-
 source "$SCRIPT_DIR/lib/validation.sh"
 source "$SCRIPT_DIR/lib/storage.sh"
 
 
-# ==========================================
 # Load Operations
-# ==========================================
-
 source "$SCRIPT_DIR/operations/database.sh"
 source "$SCRIPT_DIR/operations/table.sh"
 source "$SCRIPT_DIR/operations/records.sh"
 
 
-# ==========================================
-# Load Interfaces
-# ==========================================
 
+# Load Interfaces
 source "$SCRIPT_DIR/menus/menu.sh"
 source "$SCRIPT_DIR/gui/gui.sh"
 
 
-# ==========================================
-# Exit Function
-# ==========================================
 
+# Exit Function
 exit_application() {
     echo "Goodbye!"
     exit 0
 }
 
 
-# ==========================================
 # Main Function
-# ==========================================
-
 main() {
 
     local interface
@@ -108,9 +91,6 @@ main() {
 }
 
 
-# ==========================================
 # Run Application
-# ==========================================
-
 main "$@"
 
