@@ -620,7 +620,11 @@ gui_create_table() {
 }
 
 
+
+# ==========================================
 # Table Menu
+# ==========================================
+
 gui_table_menu() {
 
     local choice
@@ -633,6 +637,7 @@ gui_table_menu() {
             --column="Table Menu" \
             "Insert Record" \
             "Select Records" \
+            "Select Record" \
             "Delete Record" \
             "Update Record" \
             "Back to Database Menu" \
@@ -646,23 +651,40 @@ gui_table_menu() {
 
         case "$choice" in
 
-            "Insert Record"|"Select Records"|"Delete Record"|"Update Record")
+            "Insert Record")
+                gui_insert_record
+                ;;
 
-                gui_info "Records operations will be connected after reviewing records.sh."
+            "Select Records")
+                gui_select_records
+                ;;
 
+            "Select Record")
+                gui_select_record
+                ;;
+
+            "Delete Record")
+                gui_delete_record
+                ;;
+
+            "Update Record")
+                gui_update_record
                 ;;
 
             "Back to Database Menu")
-
                 CURRENT_TABLE=""
                 return
-
                 ;;
 
         esac
 
     done
 }
+
+
+# ==========================================
+# Insert Record
+# ==========================================
 
 gui_insert_record() {
 
@@ -756,6 +778,41 @@ gui_insert_record() {
 }
 
 
+# ==========================================
+# Select One Record
+# ==========================================
+
+gui_select_record() {
+
+    local table_path
+    table_path=$(get_table_dir "$CURRENT_DB" "$CURRENT_TABLE")
+
+    local pk_name
+    pk_name=$(get_pk_name "$table_path")
+
+    if [[ $? -ne 0 || -z "$pk_name" ]]
+    then
+        gui_error "Could not get the Primary Key column."
+        return 1
+    fi
+
+    local pk_value
+
+    if ! gui_get_input "Enter $pk_name to search:"
+    then
+        return 0
+    fi
+
+    pk_value="$GUI_INPUT"
+
+    gui_run_operation select_record "$pk_value"
+}
+
+
+# ==========================================
+# Delete Record
+# ==========================================
+
 gui_delete_record() {
 
     local pk_value
@@ -778,6 +835,11 @@ gui_delete_record() {
     gui_run_operation delete_record "$pk_value" "$confirmation"
 }
 
+
+# ==========================================
+# Update Record
+# ==========================================
+
 gui_update_record() {
 
     local table_path
@@ -785,6 +847,12 @@ gui_update_record() {
 
     local pk_name
     pk_name=$(get_pk_name "$table_path")
+
+    if [[ $? -ne 0 || -z "$pk_name" ]]
+    then
+        gui_error "Could not get the Primary Key column."
+        return 1
+    fi
 
     local pk_value
     local column_name
@@ -838,26 +906,76 @@ gui_update_record() {
         "$pk_value" "$column_name" "$new_value" "$confirmation"
 }
 
+
+# ==========================================
+# Select All Records
+# ==========================================
+
 gui_select_records() {
 
-    local output_file
-    local status
+    local table_path
+    table_path=$(get_table_dir "$CURRENT_DB" "$CURRENT_TABLE")
 
-    output_file=$(mktemp) || return 1
+    local schema_file="$table_path/schema"
+    local data_file="$table_path/data"
 
-    select_records > "$output_file" 2>&1
-    status=$?
+    local column_name
+    local data_type
+    local constraints
+    local record
+    local field
 
-    if [[ "$status" -eq 0 ]]; then
-        gui_show_output "$output_file" "Bash DBMS - Records"
-    else
-        gui_error "$(cat "$output_file")"
+    local -a columns=()
+    local -a rows=()
+    local -a fields=()
+    local -a zenity_args=()
+
+    # Read column names from schema
+    while IFS='|' read -r column_name data_type constraints
+    do
+        [[ -z "$column_name" ]] && continue
+        columns+=("$column_name")
+    done < "$schema_file"
+
+    # Check if table has records
+    if [[ ! -s "$data_file" ]]
+    then
+        gui_info "No records found in this table."
+        return 0
     fi
 
-    rm -f "$output_file"
+    # Read records
+    while IFS= read -r record
+    do
+        [[ -z "$record" ]] && continue
 
-    return "$status"
+        IFS='|' read -r -a fields <<< "$record"
+
+        for field in "${fields[@]}"
+        do
+            rows+=("$field")
+        done
+
+    done < "$data_file"
+
+    # Prepare Zenity columns
+    zenity_args=(
+        --list
+        --title="Bash DBMS - Records"
+        --text="Records in table: $CURRENT_TABLE"
+        --width=750
+        --height=450
+    )
+
+    for column_name in "${columns[@]}"
+    do
+        zenity_args+=(--column="$column_name")
+    done
+
+    # Display records
+    zenity "${zenity_args[@]}" "${rows[@]}"
 }
+
 
 # GUI Entry Point
 gui_main() {
