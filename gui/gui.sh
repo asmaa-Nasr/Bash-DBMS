@@ -579,28 +579,15 @@ gui_table_menu() {
                 return
                 ;;
         esac
-<<<<<<< Updated upstream
-
-=======
->>>>>>> Stashed changes
     done
 }
 
 
-<<<<<<< Updated upstream
-
-# Insert Record
-
-
-gui_insert_record() {
-
-=======
 # ==========================================
 # Insert Record (with full validation)
 # ==========================================
 
 gui_insert_record() {
->>>>>>> Stashed changes
     local table_path
     table_path=$(get_table_dir "$CURRENT_DB" "$CURRENT_TABLE")
 
