@@ -816,9 +816,9 @@ gui_select_records() {
     return "$status"
 }
 
-# ==========================================
+
 # Insert Record
-# ==========================================
+
 
 gui_insert_record() {
 
