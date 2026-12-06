@@ -130,9 +130,10 @@ show_table_menu() {
     echo "--------------------------------------"
     echo "1) Insert Record"
     echo "2) Select Records"
-    echo "3) Delete Record"
-    echo "4) Update Record"
-    echo "5) Back to Database Menu"
+    echo "3) Select Record"
+    echo "4) Delete Record"
+    echo "5) Update Record"
+    echo "6) Back to Database Menu"
     echo "--------------------------------------"
     echo -n "Enter your choice: "
 }
@@ -156,18 +157,23 @@ table_menu_loop() {
                 select_records
                 read -p "Press Enter to continue..."
                 ;;
-
+                
             3)
-                delete_record
+                select_record
                 read -p "Press Enter to continue..."
                 ;;
 
             4)
-                update_record
+                delete_record
                 read -p "Press Enter to continue..."
                 ;;
 
             5)
+                update_record
+                read -p "Press Enter to continue..."
+                ;;
+
+            6)
                 CURRENT_TABLE=""
                 return
                 ;;
