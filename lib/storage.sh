@@ -68,7 +68,7 @@ get_pk_position(){
 local table_path=$1
 local pk_position
 
-pk_position=$(grep -n '|PRIMARY_KEY$' "$table_path/schema" | cut -d':' -f1)
+pk_position=$(sed 's/[[:space:]]*$//' "$table_path/schema" | grep -n '|PRIMARY_KEY$' | cut -d':' -f1)
 
     if [[ -z "$pk_position" ]]
     then
